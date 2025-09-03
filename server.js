@@ -9,28 +9,29 @@ var globalEvents = new EventEmitter();
 
 var port = 9838;
 var server = net.createServer();
-server.on('connection', function(socket) {
+server.on('connection', function (socket) {
   socket = new JsonSocket(socket);
-  
+
   var sendFunc = socket.sendMessage.bind(socket);
   globalEvents.on('message-to-server', sendFunc);
-  socket.on('close', function() {
+  socket.on('close', function () {
     globalEvents.removeListener('message-to-server', sendFunc);
   });
 
-  socket.on('data', function(message) {
+  socket.on('data', function (message) {
     globalEvents.emit('message-to-browser', JSON.parse(message.toString('utf8')));
   });
 });
 
-server.on('listening', function() {
-  console.log('listening', server.address().port);
+server.on('listening', function () {
+  console.log('listening', 'tcp://localhost:' + server.address().port);
 });
 
 // if already in use, use next port
 server.on('error', function (e) {
   if (e.errno === 'EADDRINUSE') {
-    port++; server.listen(port);
+    port++;
+    server.listen(port);
   } else {
     throw e;
   }
@@ -57,7 +58,7 @@ app.get('/stream', sse, function (req, response) {
   var sendFunc = sendingFuncTemplate.bind(response);
 
   globalEvents.on('message-to-browser', sendFunc);
-  req.on('close', function() {
+  req.on('close', function () {
     globalEvents.removeListener('message-to-browser', sendFunc);
   });
 });
@@ -75,4 +76,8 @@ app.get('/port', function (req, res) {
   res.json({});
 });*/
 
-app.listen(3000);
+if (require.main === module) {
+  app.listen(3000, function () {
+    console.log('Listening on', 'http://localhost:' + this.address().port);
+  });
+}
