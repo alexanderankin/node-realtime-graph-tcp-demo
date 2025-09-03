@@ -19,7 +19,14 @@ server.on('connection', function (socket) {
   });
 
   socket.on('data', function (message) {
-    globalEvents.emit('message-to-browser', JSON.parse(message.toString('utf8')));
+    var messageText = message.toString('utf8');
+    try {
+      var messageObject = JSON.parse(messageText);
+    } catch (e) {
+      console.log('Received message that was not JSON:', JSON.stringify(messageText));
+      return;
+    }
+    globalEvents.emit('message-to-browser', messageObject);
   });
 });
 
@@ -29,7 +36,7 @@ server.on('listening', function () {
 
 // if already in use, use next port
 server.on('error', function (e) {
-  if (e.errno === 'EADDRINUSE') {
+  if (e.code === 'EADDRINUSE') {
     port++;
     server.listen(port);
   } else {
@@ -77,7 +84,7 @@ app.get('/port', function (req, res) {
 });*/
 
 if (require.main === module) {
-  app.listen(3000, function () {
+  app.listen(0, function () {
     console.log('Listening on', 'http://localhost:' + this.address().port);
   });
 }
